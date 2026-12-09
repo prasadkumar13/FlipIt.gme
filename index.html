@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mindmatch.gme</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="top-bar">
+      <h1>mindmatch.gme</h1>
+      <div class="hud">
+        <div class="stat">
+          <span class="stat-label">Moves</span>
+          <span id="moves-count" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Time</span>
+          <span id="timer-display" class="stat-value">0s</span>
+        </div>
+        <button type="button" id="restart-btn" class="btn">Restart</button>
+      </div>
+    </header>
+
+    <section id="game-board" class="board" aria-label="Memory Match Board"></section>
+
+    <section id="win-banner" class="win-banner hidden" aria-live="polite">
+      <p id="win-message" class="win-message"></p>
+      <button type="button" id="play-again-btn" class="btn btn-primary">Play Again</button>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
