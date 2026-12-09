@@ -7,8 +7,11 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="container">
+  <canvas id="axon-canvas" aria-hidden="true"></canvas>
+
+  <main id="game-panel" class="container">
     <header class="top-bar">
+      <span class="eyebrow">AXON // MEMORY MATRIX</span>
       <h1>FlipIt.gme</h1>
       <div class="hud">
         <div class="stat">
@@ -31,6 +34,6 @@
     </section>
   </main>
 
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>
