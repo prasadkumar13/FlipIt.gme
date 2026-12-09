@@ -21,6 +21,10 @@
 
       <div class="hud">
         <div class="stat">
+          <span class="stat-label">Level</span>
+          <span id="level-display" class="stat-value">1/7</span>
+        </div>
+        <div class="stat">
           <span class="stat-label">Moves</span>
           <span id="moves-count" class="stat-value">0</span>
         </div>
@@ -33,7 +37,7 @@
     </header>
 
     <section id="name-prompt" class="name-prompt">
-      <label for="username-input" class="prompt-label">Enter your username to play &amp; save scores</label>
+      <label for="username-input" class="prompt-label">Enter your username to play 7 levels &amp; save scores</label>
       <div class="prompt-row">
         <input
           type="text"
@@ -53,12 +57,15 @@
     <section id="win-banner" class="win-banner hidden" aria-live="polite">
       <p id="win-message" class="win-message"></p>
       <p id="save-status" class="save-status"></p>
-      <button type="button" id="play-again-btn" class="btn btn-primary">Play Again</button>
+      <div class="win-actions">
+        <button type="button" id="next-level-btn" class="btn btn-primary hidden">Next Level →</button>
+        <button type="button" id="play-again-btn" class="btn btn-primary">Play Again</button>
+      </div>
     </section>
 
     <section id="leaderboard-section" class="leaderboard" aria-label="Global Leaderboard">
       <div class="leaderboard-header">
-        <h2>Global Leaderboard</h2>
+        <h2>Global Leaderboard (7-Level Run)</h2>
         <button type="button" id="refresh-scores-btn" class="link-btn">Refresh</button>
       </div>
       <ol id="leaderboard-list" class="leaderboard-list">

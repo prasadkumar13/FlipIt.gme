@@ -404,17 +404,27 @@ function initAxonBackground() {
 }
 
 // ============================================================================
-// 3. FLIPIT.GME MEMORY MATCH GAME + LIVE LEADERBOARD
+// 3. FLIPIT.GME — 7 PROGRESSIVE LEVELS (3x3 TO 9x9) + LIVE LEADERBOARD
 // ============================================================================
-const EMOJIS = ["🍕", "🚀", "🎧", "🐙", "🌙", "🔥", "🎲", "🍩"];
+const EMOJI_POOL = [
+  "🦊", "🐼", "🦁", "🐸", "🦋", "🐙", "🦄", "🐝",
+  "🐢", "🐬", "🍓", "🍉", "🍒", "🍍", "🥑", "🥨",
+  "🧁", "🍿", "🌮", "🍣", "⚽", "🏀", "🎯", "🎮",
+  "🎸", "🎨", "🎭", "🎬", "🚀", "🛸", "🌈", "⚡",
+  "❄️", "🔥", "🌊", "💎", "🔮", "🪐", "🧭", "👑",
+];
+
+const TOTAL_LEVELS = 7; // Level 1 = 3x3 ... Level 7 = 9x9
 
 const board = document.getElementById("game-board");
+const levelDisplayEl = document.getElementById("level-display");
 const movesCountEl = document.getElementById("moves-count");
 const timerDisplayEl = document.getElementById("timer-display");
 const restartBtn = document.getElementById("restart-btn");
 const winBanner = document.getElementById("win-banner");
 const winMessage = document.getElementById("win-message");
 const saveStatusEl = document.getElementById("save-status");
+const nextLevelBtn = document.getElementById("next-level-btn");
 const playAgainBtn = document.getElementById("play-again-btn");
 
 const namePrompt = document.getElementById("name-prompt");
@@ -429,12 +439,17 @@ const refreshScoresBtn = document.getElementById("refresh-scores-btn");
 const axonSim = initAxonBackground();
 
 let playerName = localStorage.getItem("flipit_username") || "";
+let currentLevel = 1;
+let totalRunMoves = 0;
+let totalRunSeconds = 0;
+
 let firstCard = null;
 let secondCard = null;
 let isLocked = false;
-let moves = 0;
+let levelMoves = 0;
 let matchedPairs = 0;
-let secondsElapsed = 0;
+let requiredPairs = 4;
+let levelSeconds = 0;
 let timerId = null;
 let timerStarted = false;
 
@@ -447,12 +462,34 @@ function shuffle(array) {
   return copy;
 }
 
+function getGridSize(level) {
+  return level + 2; // Level 1 -> 3, Level 2 -> 4, ..., Level 7 -> 9
+}
+
+function applyGridSizing(gridSize) {
+  board.style.setProperty("--grid-cols", String(gridSize));
+  const gap = gridSize >= 8 ? "0.28rem" : gridSize >= 6 ? "0.38rem" : "0.55rem";
+  const emojiSize =
+    gridSize >= 9
+      ? "clamp(0.95rem, 3.2vw, 1.25rem)"
+      : gridSize >= 7
+      ? "clamp(1.1rem, 3.8vw, 1.45rem)"
+      : gridSize >= 5
+      ? "clamp(1.35rem, 4.5vw, 1.85rem)"
+      : "clamp(1.65rem, 6vw, 2.3rem)";
+  const backSize = gridSize >= 8 ? "0.9rem" : gridSize >= 6 ? "1.05rem" : "1.35rem";
+
+  board.style.setProperty("--grid-gap", gap);
+  board.style.setProperty("--card-emoji-size", emojiSize);
+  board.style.setProperty("--card-back-size", backSize);
+}
+
 function startTimer() {
   if (timerStarted) return;
   timerStarted = true;
   timerId = setInterval(() => {
-    secondsElapsed++;
-    timerDisplayEl.textContent = `${secondsElapsed}s`;
+    levelSeconds++;
+    timerDisplayEl.textContent = `${totalRunSeconds + levelSeconds}s`;
   }, 1000);
 }
 
@@ -482,13 +519,29 @@ function createCardElement(emoji, index) {
   return card;
 }
 
+function createBonusCenterTile(index) {
+  const tile = document.createElement("button");
+  tile.type = "button";
+  tile.className = "card bonus-tile";
+  tile.dataset.index = String(index);
+  tile.disabled = true;
+  tile.setAttribute("aria-label", "AXON center core");
+  tile.innerHTML = `
+    <span class="card-inner">
+      <span class="card-face card-back">✦</span>
+      <span class="card-face card-front">✦</span>
+    </span>
+  `;
+  return tile;
+}
+
 async function renderLeaderboard() {
   leaderboardList.innerHTML = '<li class="leaderboard-empty">Loading scores...</li>';
   try {
     const rows = await fetchLeaderboard();
     leaderboardList.innerHTML = "";
     if (!rows.length) {
-      leaderboardList.innerHTML = '<li class="leaderboard-empty">No scores yet. Be the first!</li>';
+      leaderboardList.innerHTML = '<li class="leaderboard-empty">No scores yet. Complete all 7 levels!</li>';
       return;
     }
 
@@ -524,15 +577,31 @@ async function renderLeaderboard() {
   }
 }
 
-async function handleWin() {
+async function handleLevelWin() {
   stopTimer();
-  winMessage.textContent = `${playerName} won in ${moves} moves and ${secondsElapsed}s!`;
-  saveStatusEl.textContent = "Saving score to global leaderboard...";
-  winBanner.classList.remove("hidden");
+  totalRunMoves += levelMoves;
+  totalRunSeconds += levelSeconds;
   axonSim?.celebrateBurst();
 
+  if (currentLevel < TOTAL_LEVELS) {
+    const gridSize = getGridSize(currentLevel);
+    winMessage.textContent = `Level ${currentLevel} (${gridSize}×${gridSize}) cleared in ${levelMoves} moves & ${levelSeconds}s!`;
+    saveStatusEl.textContent = `Run total: ${totalRunMoves} moves · ${totalRunSeconds}s`;
+    nextLevelBtn.classList.remove("hidden");
+    playAgainBtn.textContent = "Restart Run";
+    winBanner.classList.remove("hidden");
+    return;
+  }
+
+  // Level 7 completed — save full 7-level run to global leaderboard
+  nextLevelBtn.classList.add("hidden");
+  playAgainBtn.textContent = "Play Again";
+  winMessage.textContent = `${playerName} conquered all 7 levels in ${totalRunMoves} moves & ${totalRunSeconds}s!`;
+  saveStatusEl.textContent = "Saving 7-level run to global leaderboard...";
+  winBanner.classList.remove("hidden");
+
   try {
-    await saveScore(playerName, moves, secondsElapsed);
+    await saveScore(playerName, totalRunMoves, totalRunSeconds);
     saveStatusEl.textContent = "Score saved live!";
     await renderLeaderboard();
   } catch (err) {
@@ -543,7 +612,7 @@ async function handleWin() {
 function handleCardClick(card) {
   if (isLocked) return;
   if (card === firstCard) return;
-  if (card.classList.contains("matched")) return;
+  if (card.classList.contains("matched") || card.classList.contains("bonus-tile")) return;
 
   startTimer();
   card.classList.add("flipped");
@@ -556,8 +625,8 @@ function handleCardClick(card) {
   }
 
   secondCard = card;
-  moves++;
-  movesCountEl.textContent = String(moves);
+  levelMoves++;
+  movesCountEl.textContent = String(totalRunMoves + levelMoves);
 
   if (firstCard.dataset.emoji === secondCard.dataset.emoji) {
     firstCard.classList.add("matched");
@@ -568,8 +637,8 @@ function handleCardClick(card) {
     resetTurn();
     axonSim?.splatAtPanel(false);
 
-    if (matchedPairs === EMOJIS.length) {
-      handleWin();
+    if (matchedPairs === requiredPairs) {
+      handleLevelWin();
     }
   } else {
     isLocked = true;
@@ -590,24 +659,50 @@ function resetTurn() {
   isLocked = false;
 }
 
-function initGame() {
+function loadLevel(level) {
   stopTimer();
   resetTurn();
-  moves = 0;
+  currentLevel = level;
+  levelMoves = 0;
   matchedPairs = 0;
-  secondsElapsed = 0;
+  levelSeconds = 0;
   timerStarted = false;
 
-  movesCountEl.textContent = "0";
-  timerDisplayEl.textContent = "0s";
+  const gridSize = getGridSize(level);
+  const totalCells = gridSize * gridSize;
+  const hasCenterBonus = totalCells % 2 === 1;
+  requiredPairs = Math.floor(totalCells / 2);
+
+  levelDisplayEl.textContent = `${level}/${TOTAL_LEVELS} (${gridSize}×${gridSize})`;
+  movesCountEl.textContent = String(totalRunMoves);
+  timerDisplayEl.textContent = `${totalRunSeconds}s`;
   winBanner.classList.add("hidden");
+  nextLevelBtn.classList.add("hidden");
   saveStatusEl.textContent = "";
 
-  const deck = shuffle([...EMOJIS, ...EMOJIS]);
+  applyGridSizing(gridSize);
+
+  // Pick a fresh random subset of emojis for this level
+  const levelEmojis = shuffle(EMOJI_POOL).slice(0, requiredPairs);
+  const deck = shuffle([...levelEmojis, ...levelEmojis]);
+
   board.innerHTML = "";
-  deck.forEach((emoji, index) => {
-    board.appendChild(createCardElement(emoji, index));
-  });
+  const centerIndex = Math.floor(totalCells / 2);
+  let deckIdx = 0;
+
+  for (let i = 0; i < totalCells; i++) {
+    if (hasCenterBonus && i === centerIndex) {
+      board.appendChild(createBonusCenterTile(i));
+    } else {
+      board.appendChild(createCardElement(deck[deckIdx++], i));
+    }
+  }
+}
+
+function startNewRun() {
+  totalRunMoves = 0;
+  totalRunSeconds = 0;
+  loadLevel(1);
 }
 
 function showNamePrompt() {
@@ -632,7 +727,7 @@ function submitUsername() {
   playerNameDisplay.textContent = playerName;
   namePrompt.classList.add("hidden");
   board.classList.remove("hidden");
-  initGame();
+  startNewRun();
 }
 
 startGameBtn.addEventListener("click", submitUsername);
@@ -645,16 +740,21 @@ restartBtn.addEventListener("click", () => {
     showNamePrompt();
     return;
   }
-  initGame();
+  startNewRun();
 });
-playAgainBtn.addEventListener("click", initGame);
+nextLevelBtn.addEventListener("click", () => {
+  if (currentLevel < TOTAL_LEVELS) {
+    loadLevel(currentLevel + 1);
+  }
+});
+playAgainBtn.addEventListener("click", startNewRun);
 refreshScoresBtn.addEventListener("click", renderLeaderboard);
 
 if (playerName) {
   playerNameDisplay.textContent = playerName;
   namePrompt.classList.add("hidden");
   board.classList.remove("hidden");
-  initGame();
+  startNewRun();
 } else {
   showNamePrompt();
 }
