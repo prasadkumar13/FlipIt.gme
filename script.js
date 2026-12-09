@@ -417,6 +417,7 @@ const EMOJI_POOL = [
 const TOTAL_LEVELS = 7; // Level 1 = 3x3 ... Level 7 = 9x9
 
 const board = document.getElementById("game-board");
+const levelSelectEl = document.getElementById("level-select");
 const levelDisplayEl = document.getElementById("level-display");
 const movesCountEl = document.getElementById("moves-count");
 const timerDisplayEl = document.getElementById("timer-display");
@@ -674,6 +675,9 @@ function loadLevel(level) {
   requiredPairs = Math.floor(totalCells / 2);
 
   levelDisplayEl.textContent = `${level}/${TOTAL_LEVELS} (${gridSize}×${gridSize})`;
+  if (levelSelectEl) {
+    levelSelectEl.value = String(level);
+  }
   movesCountEl.textContent = String(totalRunMoves);
   timerDisplayEl.textContent = `${totalRunSeconds}s`;
   winBanner.classList.add("hidden");
@@ -746,6 +750,15 @@ nextLevelBtn.addEventListener("click", () => {
   if (currentLevel < TOTAL_LEVELS) {
     loadLevel(currentLevel + 1);
   }
+});
+levelSelectEl?.addEventListener("change", () => {
+  if (!playerName) {
+    showNamePrompt();
+    return;
+  }
+  totalRunMoves = 0;
+  totalRunSeconds = 0;
+  loadLevel(Number(levelSelectEl.value));
 });
 playAgainBtn.addEventListener("click", startNewRun);
 refreshScoresBtn.addEventListener("click", renderLeaderboard);

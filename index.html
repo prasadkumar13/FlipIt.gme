@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FlipIt.gme</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <canvas id="axon-canvas" aria-hidden="true"></canvas>
@@ -21,8 +21,17 @@
 
       <div class="hud">
         <div class="stat">
-          <span class="stat-label">Level</span>
-          <span id="level-display" class="stat-value">1/7</span>
+          <label for="level-select" class="stat-label">Level</label>
+          <select id="level-select" class="level-select" aria-label="Select level">
+            <option value="1">1/7 (3×3)</option>
+            <option value="2">2/7 (4×4)</option>
+            <option value="3">3/7 (5×5)</option>
+            <option value="4">4/7 (6×6)</option>
+            <option value="5">5/7 (7×7)</option>
+            <option value="6">6/7 (8×8)</option>
+            <option value="7">7/7 (9×9)</option>
+          </select>
+          <span id="level-display" class="sr-only">1/7</span>
         </div>
         <div class="stat">
           <span class="stat-label">Moves</span>
@@ -74,6 +83,6 @@
     </section>
   </main>
 
-  <script type="module" src="script.js"></script>
+  <script type="module" src="script.js?v=2"></script>
 </body>
 </html>
