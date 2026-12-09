@@ -13,6 +13,12 @@
     <header class="top-bar">
       <span class="eyebrow">AXON // MEMORY MATRIX</span>
       <h1>FlipIt.gme</h1>
+
+      <div class="player-bar">
+        <span class="player-label">PLAYER: <strong id="player-name-display">—</strong></span>
+        <button type="button" id="change-name-btn" class="link-btn">Change</button>
+      </div>
+
       <div class="hud">
         <div class="stat">
           <span class="stat-label">Moves</span>
@@ -26,11 +32,38 @@
       </div>
     </header>
 
-    <section id="game-board" class="board" aria-label="Memory Match Board"></section>
+    <section id="name-prompt" class="name-prompt">
+      <label for="username-input" class="prompt-label">Enter your username to play &amp; save scores</label>
+      <div class="prompt-row">
+        <input
+          type="text"
+          id="username-input"
+          class="text-input"
+          maxlength="24"
+          placeholder="e.g. prasad"
+          autocomplete="nickname"
+        />
+        <button type="button" id="start-game-btn" class="btn btn-primary">Play</button>
+      </div>
+      <p id="name-error" class="name-error hidden"></p>
+    </section>
+
+    <section id="game-board" class="board hidden" aria-label="Memory Match Board"></section>
 
     <section id="win-banner" class="win-banner hidden" aria-live="polite">
       <p id="win-message" class="win-message"></p>
+      <p id="save-status" class="save-status"></p>
       <button type="button" id="play-again-btn" class="btn btn-primary">Play Again</button>
+    </section>
+
+    <section id="leaderboard-section" class="leaderboard" aria-label="Global Leaderboard">
+      <div class="leaderboard-header">
+        <h2>Global Leaderboard</h2>
+        <button type="button" id="refresh-scores-btn" class="link-btn">Refresh</button>
+      </div>
+      <ol id="leaderboard-list" class="leaderboard-list">
+        <li class="leaderboard-empty">Loading scores...</li>
+      </ol>
     </section>
   </main>
 

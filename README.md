@@ -20,3 +20,4 @@ Open `index.html` directly in any web browser (no build step or dependencies req
 - Move counter, live timer starting on first click, and win summary banner with **Play Again**
 - Click-locking during mismatch checks and protection against double-clicking the same card
 - Responsive dark glass UI layered over an AXON-style `three.js` GPU particle cloud and fluid simulation
+- Player username prompt and live global Top 10 leaderboard powered by Supabase

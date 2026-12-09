@@ -1,7 +1,46 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
 // ============================================================================
-// 1. AXON-STYLE GPU PARTICLE CLOUD + FLUID SPLAT SIMULATION
+// 1. SUPABASE CONFIG (Global Live Leaderboard)
+// ============================================================================
+const SUPABASE_URL = "https://nwlkaxtexnenpuwnyuim.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Vv_4aByW3mXBac6l2YdIQg_y6p6Ygf9";
+
+async function fetchLeaderboard() {
+  const url = `${SUPABASE_URL}/rest/v1/scores?select=username,moves,time_seconds&order=moves.asc,time_seconds.asc&limit=10`;
+  const res = await fetch(url, {
+    headers: { apikey: SUPABASE_KEY },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function saveScore(username, moves, timeSeconds) {
+  const url = `${SUPABASE_URL}/rest/v1/scores`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      apikey: SUPABASE_KEY,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      username,
+      moves,
+      time_seconds: timeSeconds,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+}
+
+// ============================================================================
+// 2. AXON-STYLE GPU PARTICLE CLOUD + FLUID SPLAT SIMULATION
 // ============================================================================
 function initAxonBackground() {
   const canvas = document.getElementById("axon-canvas");
@@ -365,7 +404,7 @@ function initAxonBackground() {
 }
 
 // ============================================================================
-// 2. FLIPIT.GME MEMORY MATCH GAME LOGIC
+// 3. FLIPIT.GME MEMORY MATCH GAME + LIVE LEADERBOARD
 // ============================================================================
 const EMOJIS = ["🍕", "🚀", "🎧", "🐙", "🌙", "🔥", "🎲", "🍩"];
 
@@ -375,10 +414,21 @@ const timerDisplayEl = document.getElementById("timer-display");
 const restartBtn = document.getElementById("restart-btn");
 const winBanner = document.getElementById("win-banner");
 const winMessage = document.getElementById("win-message");
+const saveStatusEl = document.getElementById("save-status");
 const playAgainBtn = document.getElementById("play-again-btn");
+
+const namePrompt = document.getElementById("name-prompt");
+const usernameInput = document.getElementById("username-input");
+const startGameBtn = document.getElementById("start-game-btn");
+const nameError = document.getElementById("name-error");
+const playerNameDisplay = document.getElementById("player-name-display");
+const changeNameBtn = document.getElementById("change-name-btn");
+const leaderboardList = document.getElementById("leaderboard-list");
+const refreshScoresBtn = document.getElementById("refresh-scores-btn");
 
 const axonSim = initAxonBackground();
 
+let playerName = localStorage.getItem("flipit_username") || "";
 let firstCard = null;
 let secondCard = null;
 let isLocked = false;
@@ -432,6 +482,64 @@ function createCardElement(emoji, index) {
   return card;
 }
 
+async function renderLeaderboard() {
+  leaderboardList.innerHTML = '<li class="leaderboard-empty">Loading scores...</li>';
+  try {
+    const rows = await fetchLeaderboard();
+    leaderboardList.innerHTML = "";
+    if (!rows.length) {
+      leaderboardList.innerHTML = '<li class="leaderboard-empty">No scores yet. Be the first!</li>';
+      return;
+    }
+
+    rows.forEach((row, idx) => {
+      const li = document.createElement("li");
+      li.className = "leaderboard-item";
+
+      const rank = document.createElement("span");
+      rank.className = "lb-rank";
+      rank.textContent = `#${idx + 1}`;
+
+      const user = document.createElement("span");
+      user.className = "lb-user";
+      user.textContent = row.username;
+
+      const mv = document.createElement("span");
+      mv.className = "lb-moves";
+      mv.textContent = `${row.moves}m`;
+
+      const tm = document.createElement("span");
+      tm.className = "lb-time";
+      tm.textContent = `${row.time_seconds}s`;
+
+      li.append(rank, user, mv, tm);
+      leaderboardList.appendChild(li);
+    });
+  } catch (err) {
+    leaderboardList.innerHTML = "";
+    const li = document.createElement("li");
+    li.className = "leaderboard-empty";
+    li.textContent = `Could not load leaderboard (${err.message})`;
+    leaderboardList.appendChild(li);
+  }
+}
+
+async function handleWin() {
+  stopTimer();
+  winMessage.textContent = `${playerName} won in ${moves} moves and ${secondsElapsed}s!`;
+  saveStatusEl.textContent = "Saving score to global leaderboard...";
+  winBanner.classList.remove("hidden");
+  axonSim?.celebrateBurst();
+
+  try {
+    await saveScore(playerName, moves, secondsElapsed);
+    saveStatusEl.textContent = "Score saved live!";
+    await renderLeaderboard();
+  } catch (err) {
+    saveStatusEl.textContent = `Could not save score: ${err.message}`;
+  }
+}
+
 function handleCardClick(card) {
   if (isLocked) return;
   if (card === firstCard) return;
@@ -461,10 +569,7 @@ function handleCardClick(card) {
     axonSim?.splatAtPanel(false);
 
     if (matchedPairs === EMOJIS.length) {
-      stopTimer();
-      winMessage.textContent = `You won in ${moves} moves and ${secondsElapsed}s!`;
-      winBanner.classList.remove("hidden");
-      axonSim?.celebrateBurst();
+      handleWin();
     }
   } else {
     isLocked = true;
@@ -496,6 +601,7 @@ function initGame() {
   movesCountEl.textContent = "0";
   timerDisplayEl.textContent = "0s";
   winBanner.classList.add("hidden");
+  saveStatusEl.textContent = "";
 
   const deck = shuffle([...EMOJIS, ...EMOJIS]);
   board.innerHTML = "";
@@ -504,7 +610,53 @@ function initGame() {
   });
 }
 
-restartBtn.addEventListener("click", initGame);
-playAgainBtn.addEventListener("click", initGame);
+function showNamePrompt() {
+  stopTimer();
+  namePrompt.classList.remove("hidden");
+  board.classList.add("hidden");
+  winBanner.classList.add("hidden");
+  usernameInput.value = playerName;
+  usernameInput.focus();
+}
 
-initGame();
+function submitUsername() {
+  const cleaned = usernameInput.value.trim();
+  if (!cleaned) {
+    nameError.textContent = "Please enter a username (1–24 characters).";
+    nameError.classList.remove("hidden");
+    return;
+  }
+  nameError.classList.add("hidden");
+  playerName = cleaned;
+  localStorage.setItem("flipit_username", playerName);
+  playerNameDisplay.textContent = playerName;
+  namePrompt.classList.add("hidden");
+  board.classList.remove("hidden");
+  initGame();
+}
+
+startGameBtn.addEventListener("click", submitUsername);
+usernameInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") submitUsername();
+});
+changeNameBtn.addEventListener("click", showNamePrompt);
+restartBtn.addEventListener("click", () => {
+  if (!playerName) {
+    showNamePrompt();
+    return;
+  }
+  initGame();
+});
+playAgainBtn.addEventListener("click", initGame);
+refreshScoresBtn.addEventListener("click", renderLeaderboard);
+
+if (playerName) {
+  playerNameDisplay.textContent = playerName;
+  namePrompt.classList.add("hidden");
+  board.classList.remove("hidden");
+  initGame();
+} else {
+  showNamePrompt();
+}
+
+renderLeaderboard();
