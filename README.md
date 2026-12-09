@@ -1,4 +1,4 @@
-# mindmatch.gme — Memory Match Game
+# FlipIt.gme — Memory Match Game
 
 A dark-themed 4×4 emoji memory match card game with smooth 3D card-flip animations, move counter, live timer, and responsive mobile-friendly layout.
 

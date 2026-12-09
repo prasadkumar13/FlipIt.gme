@@ -107,6 +107,8 @@ h1 {
 }
 
 .card {
+  display: block;
+  width: 100%;
   aspect-ratio: 1 / 1;
   perspective: 900px;
   background: transparent;
@@ -120,6 +122,7 @@ h1 {
 }
 
 .card-inner {
+  display: block;
   position: relative;
   width: 100%;
   height: 100%;
@@ -146,12 +149,13 @@ h1 {
 }
 
 .card-back {
-  background: linear-gradient(145deg, #1e293b, #0f172a);
-  border: 1px solid #334155;
-  color: #64748b;
-  font-size: 1.5rem;
+  background: linear-gradient(145deg, #273549, #1a2436);
+  border: 1.5px solid #475569;
+  color: #94a3b8;
+  font-size: 1.6rem;
   font-weight: 700;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transform: rotateY(0deg);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
 .card:hover:not(.flipped):not(.matched) .card-back {
@@ -160,10 +164,11 @@ h1 {
 }
 
 .card-front {
-  background-color: #1e293b;
-  border: 1px solid #475569;
+  background-color: #273549;
+  border: 1.5px solid #64748b;
   transform: rotateY(180deg);
-  font-size: clamp(1.6rem, 6vw, 2.35rem);
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  line-height: 1;
 }
 
 .card.matched .card-front {
